@@ -1,0 +1,46 @@
+export enum EventType {
+  BUG_REPORTED = 'BUG_REPORTED',
+  FEATURE_REQUESTED = 'FEATURE_REQUESTED',
+  STATUS_UPDATE = 'STATUS_UPDATE',
+  USER_FEEDBACK = 'USER_FEEDBACK',
+  PERFORMANCE_ISSUE = 'PERFORMANCE_ISSUE',
+  SECURITY_CONCERN = 'SECURITY_CONCERN',
+  
+  // New event types for keyword matching
+  JIRA_STATUS_MENTION = 'JIRA_STATUS_MENTION',
+  DEPLOY_MENTION = 'DEPLOY_MENTION',
+  QA_STATUS = 'QA_STATUS',
+  DECISION = 'DECISION',
+  ASSIGNMENT = 'ASSIGNMENT',
+  FIX_CLAIM = 'FIX_CLAIM'
+}
+
+export enum Environment {
+  PRODUCTION = 'PRODUCTION',
+  STAGING = 'STAGING',
+  DEVELOPMENT = 'DEVELOPMENT',
+  TEST = 'TEST',
+  RC = 'RC',
+  BILLY = 'BILLY',
+  EDGAR = 'EDGAR',
+  BRANDON = 'BRANDON'
+}
+
+export enum ProductArea {
+  UI_UX = 'UI_UX',
+  BACKEND_API = 'BACKEND_API',
+  DATABASE = 'DATABASE',
+  AUTHENTICATION = 'AUTHENTICATION',
+  INFRASTRUCTURE = 'INFRASTRUCTURE',
+  BILLING = 'BILLING'
+}
+
+export enum Severity {
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+  CRITICAL = 'CRITICAL'
+}
+
+export type SourceDocType = 'slack_pdf' | 'meeting_pdf' | 'jira_csv';
+export type TicketType = 'BUG' | 'WISH' | 'DEV';

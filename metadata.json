@@ -1,0 +1,5 @@
+{
+  "name": "Data Schema Implementation App",
+  "description": "An application to define and manage data schemas for document analysis and event tracking. This setup includes TypeScript interfaces and enums for SourceDoc, Chunk, Ticket, Event, Discrepancy, and ChatQueryLog.",
+  "requestFramePermissions": []
+}

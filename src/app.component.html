@@ -1,0 +1,648 @@
+<main class="min-h-screen bg-gray-900 text-gray-200 p-4 sm:p-6 lg:p-8">
+  <div class="max-w-7xl mx-auto">
+    <header class="mb-8 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4M4 7v4c0 2.21 3.582 4 8 4s8-1.79 8-4V7" />
+        </svg>
+        <h1 class="text-3xl font-bold text-white tracking-tight">Project Status Intelligence</h1>
+      </div>
+      <button (click)="reset()" class="text-sm bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg transition-colors">
+        Reset All
+      </button>
+    </header>
+
+    @if (!selectedTicket()) {
+    <div [class.pr-[450px]]="isChatOpen()">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Column 1: Run Configuration -->
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+          <h2 class="text-xl font-semibold text-white mb-4 flex items-center">
+            <span class="flex items-center justify-center w-8 h-8 rounded-full bg-cyan-900/50 text-cyan-400 font-bold mr-3">1</span>
+            Configure Run
+          </h2>
+          <div class="space-y-4">
+            <div class="flex items-center space-x-4">
+              <label class="flex items-center cursor-pointer">
+                <input type="radio" name="runMode" class="form-radio h-4 w-4 text-cyan-500 bg-gray-700 border-gray-600 focus:ring-cyan-600" [checked]="runSelectionMode() === 'new'" (change)="runSelectionMode.set('new')">
+                <span class="ml-2 text-gray-300">New Week</span>
+              </label>
+              <label class="flex items-center cursor-pointer">
+                <input type="radio" name="runMode" class="form-radio h-4 w-4 text-cyan-500 bg-gray-700 border-gray-600 focus:ring-cyan-600" [checked]="runSelectionMode() === 'existing'" (change)="runSelectionMode.set('existing')">
+                <span class="ml-2 text-gray-300">Existing Week</span>
+              </label>
+            </div>
+            
+            @if (runSelectionMode() === 'new') {
+              <div class="space-y-3 animate-fade-in">
+                <div>
+                  <label for="weekStart" class="block text-sm font-medium text-gray-400 mb-1">Week Start</label>
+                  <input id="weekStart" type="date" [value]="weekStart()" (input)="onWeekStartChange($event)" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 text-white focus:ring-cyan-500 focus:border-cyan-500">
+                </div>
+                <div>
+                  <label for="weekEnd" class="block text-sm font-medium text-gray-400 mb-1">Week End</label>
+                  <input id="weekEnd" type="date" [value]="weekEnd()" (input)="onWeekEndChange($event)" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 text-white focus:ring-cyan-500 focus:border-cyan-500">
+                </div>
+              </div>
+            } @else {
+              <div class="animate-fade-in">
+                <label for="runId" class="block text-sm font-medium text-gray-400 mb-1">Existing Run ID</label>
+                <input id="runId" type="text" [value]="existingRunId()" (input)="onExistingRunIdChange($event)" placeholder="e.g., RUN-2024-07-22" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 text-white focus:ring-cyan-500 focus:border-cyan-500">
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Column 2: File Upload -->
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+          <h2 class="text-xl font-semibold text-white mb-4 flex items-center">
+              <span class="flex items-center justify-center w-8 h-8 rounded-full bg-cyan-900/50 text-cyan-400 font-bold mr-3">2</span>
+              Upload Files
+          </h2>
+          <div class="relative border-2 border-dashed border-gray-600 hover:border-cyan-500 transition-colors rounded-lg p-8 text-center">
+            <input type="file" multiple (change)="onFileSelected($event)" accept=".pdf,.csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" id="file-upload">
+            <label for="file-upload" class="flex flex-col items-center justify-center space-y-2 cursor-pointer">
+                <svg class="w-10 h-10 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l-3.75 3.75M12 9.75l3.75 3.75M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                </svg>
+                <p class="text-gray-400">Drag & drop files here</p>
+                <p class="text-xs text-gray-500">or</p>
+                <span class="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-md text-sm font-semibold">Select files</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Column 3: Processing Queue -->
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+          <h2 class="text-xl font-semibold text-white mb-4 flex items-center">
+              <span class="flex items-center justify-center w-8 h-8 rounded-full bg-cyan-900/50 text-cyan-400 font-bold mr-3">3</span>
+              Processing Queue
+          </h2>
+          @if (docs().length > 0) {
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-2">
+              @for (doc of docs(); track doc.sourceDoc.id) {
+                <div (click)="selectDoc(doc)" [class.bg-gray-700/50]="selectedDoc()?.sourceDoc.id === doc.sourceDoc.id" [class.cursor-pointer]="doc.status === 'processed'" class="p-3 bg-gray-900/50 rounded-lg flex items-center justify-between transition-all">
+                  <div class="flex items-center space-x-3 truncate">
+                    <svg class="w-6 h-6 text-gray-500 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                    </svg>
+                    <span class="text-sm font-medium text-gray-300 truncate" [title]="doc.file.name">{{ doc.file.name }}</span>
+                  </div>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full" [class.bg-yellow-900/50]="doc.status === 'pending'" [class.text-yellow-400]="doc.status === 'pending'" [class.bg-blue-900/50]="doc.status === 'processing'" [class.text-blue-400]="doc.status === 'processing'" [class.bg-green-900/50]="doc.status === 'processed'" [class.text-green-400]="doc.status === 'processed'">
+                    {{ doc.status }}
+                  </span>
+                </div>
+              }
+            </div>
+          } @else {
+              <div class="text-center py-10">
+                  <p class="text-gray-500">Uploaded files will appear here</p>
+              </div>
+          }
+        </div>
+      </div>
+
+      <!-- Process Buttons -->
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <button (click)="processRun()" [disabled]="!isReadyToProcess()" 
+              class="w-full text-white font-bold py-3 px-4 rounded-lg text-lg transition-all flex items-center justify-center space-x-2"
+              [class.bg-cyan-600]="isReadyToProcess()" [class.hover:bg-cyan-500]="isReadyToProcess()"
+              [class.bg-gray-600]="!isReadyToProcess()" [class.cursor-not-allowed]="!isReadyToProcess()">
+            @if(processingState() === 'processing') {
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              <span>Ingesting...</span>
+            } @else {
+                <span>1. Ingest Data</span>
+            }
+          </button>
+          <button (click)="extractEventsSlack()" [disabled]="!isReadyToExtractSlack()" 
+              class="w-full text-white font-bold py-3 px-4 rounded-lg text-lg transition-all flex items-center justify-center space-x-2"
+              [class.bg-teal-600]="isReadyToExtractSlack()" [class.hover:bg-teal-500]="isReadyToExtractSlack()"
+              [class.bg-gray-600]="!isReadyToExtractSlack()" [class.cursor-not-allowed]="!isReadyToExtractSlack()">
+            @if(slackEventExtractionState() === 'processing') {
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              <span>Scanning...</span>
+            } @else {
+                <span>2. Extract Slack</span>
+            }
+          </button>
+          <button (click)="extractEventsMeetings()" [disabled]="!isReadyToExtractMeetings()" 
+              class="w-full text-white font-bold py-3 px-4 rounded-lg text-lg transition-all flex items-center justify-center space-x-2"
+              [class.bg-indigo-600]="isReadyToExtractMeetings()" [class.hover:bg-indigo-500]="isReadyToExtractMeetings()"
+              [class.bg-gray-600]="!isReadyToExtractMeetings()" [class.cursor-not-allowed]="!isReadyToExtractMeetings()">
+            @if(meetingEventExtractionState() === 'processing') {
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              <span>Scanning...</span>
+            } @else {
+                <span>3. Extract Meetings</span>
+            }
+          </button>
+          <button (click)="computeObservedStatuses()" [disabled]="!isReadyToComputeStatus()" 
+              class="w-full text-white font-bold py-3 px-4 rounded-lg text-lg transition-all flex items-center justify-center space-x-2"
+              [class.bg-purple-600]="isReadyToComputeStatus()" [class.hover:bg-purple-500]="isReadyToComputeStatus()"
+              [class.bg-gray-600]="!isReadyToComputeStatus()" [class.cursor-not-allowed]="!isReadyToComputeStatus()">
+            @if(statusComputationState() === 'processing') {
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              <span>Analyzing...</span>
+            } @else {
+                <span>4. Compute Status</span>
+            }
+          </button>
+          <button (click)="computeDiscrepancies()" [disabled]="!isReadyToFindDiscrepancies()" 
+              class="w-full text-white font-bold py-3 px-4 rounded-lg text-lg transition-all flex items-center justify-center space-x-2"
+              [class.bg-rose-600]="isReadyToFindDiscrepancies()" [class.hover:bg-rose-500]="isReadyToFindDiscrepancies()"
+              [class.bg-gray-600]="!isReadyToFindDiscrepancies()" [class.cursor-not-allowed]="!isReadyToFindDiscrepancies()">
+            @if(discrepancyComputationState() === 'processing') {
+              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              <span>Searching...</span>
+            } @else {
+                <span>5. Find Discrepancies</span>
+            }
+          </button>
+      </div>
+      
+      <!-- Results Area -->
+      <div class="mt-6 space-y-6">
+        @if (processingState() === 'done') {
+          <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700 animate-fade-in">
+            <div class="flex justify-between items-start">
+              <h3 class="text-lg font-semibold text-white mb-4">Run Summary</h3>
+              @if(discrepancyComputationState() === 'done') {
+                <button (click)="generateWeeklyAgenda()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg transition-all flex items-center justify-center space-x-2 -mt-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" /></svg>
+                  <span>Generate Weekly Agenda</span>
+                </button>
+              }
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+              <div class="bg-gray-700/50 p-4 rounded-lg">
+                <div class="text-sm text-gray-400">Total Chunks</div>
+                <div class="text-2xl font-bold text-cyan-400">{{ totalChunks() }}</div>
+              </div>
+              @if (tickets().length > 0) {
+                <div class="bg-gray-700/50 p-4 rounded-lg">
+                  <div class="text-sm text-gray-400">Tickets by Status</div>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+                    @for (item of ticketStatusCounts(); track item.status) {
+                      <div class="flex items-center space-x-1.5">
+                        <span class="text-xs font-medium text-gray-400">{{ item.status }}:</span>
+                        <span class="text-sm font-bold text-cyan-400">{{ item.count }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (events().length > 0) {
+                <div class="bg-gray-700/50 p-4 rounded-lg">
+                  <div class="text-sm text-gray-400">Events by Type</div>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+                    @for (item of eventCounts(); track item.type) {
+                      <div class="flex items-center space-x-1.5">
+                        <span class="text-xs font-medium text-gray-400">{{ item.type }}:</span>
+                        <span class="text-sm font-bold text-teal-400">{{ item.count }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (statusComputationState() === 'done') {
+                <div class="bg-gray-700/50 p-4 rounded-lg">
+                  <div class="text-sm text-gray-400">Tickets w/ Observed Status</div>
+                  <div class="text-2xl font-bold text-purple-400">{{ ticketsWithObservedStatus() }}</div>
+                </div>
+              }
+              @if (discrepancyComputationState() === 'done') {
+                <div class="bg-gray-700/50 p-4 rounded-lg">
+                  <div class="text-sm text-gray-400">Discrepancies Found</div>
+                  <div class="flex items-baseline space-x-3 mt-1">
+                    @for(item of discrepancyCounts(); track item.severity) {
+                      <div class="flex items-baseline space-x-1">
+                        <span class="text-2xl font-bold" [class.text-red-500]="item.severity === 'HIGH'" [class.text-yellow-500]="item.severity === 'MEDIUM'">{{ item.count }}</span>
+                        <span class="text-sm text-gray-400">{{item.severity}}</span>
+                      </div>
+                    }
+                    @if(discrepancyCounts().length === 0) {
+                      <span class="text-2xl font-bold text-green-500">0</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        
+        @if (discrepancyComputationState() === 'done' && discrepancies().length > 0) {
+          <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700 animate-fade-in">
+            <h3 class="text-lg font-semibold text-white mb-4">Discrepancies Found</h3>
+            <div class="space-y-3 max-h-96 overflow-y-auto pr-2">
+              @for(d of discrepancies(); track d.id) {
+                <div class="bg-rose-900/20 p-4 rounded-lg border border-rose-500/30">
+                  <div class="flex justify-between items-start">
+                    <div>
+                      <button (click)="viewTicketDetails(getTicketByKey(d.ticketKey)!)" class="font-mono text-lg text-cyan-400 hover:underline">{{d.ticketKey}}</button>
+                      <p class="text-sm text-gray-300 mt-1">{{d.reason}}</p>
+                    </div>
+                    <span class="text-sm font-semibold px-2.5 py-1 rounded-full whitespace-nowrap"
+                      [class.bg-red-900/50]="d.severity === 'HIGH'" [class.text-red-400]="d.severity === 'HIGH'"
+                      [class.bg-yellow-900/50]="d.severity === 'MEDIUM'" [class.text-yellow-400]="d.severity === 'MEDIUM'">
+                      {{ d.severity }}
+                    </span>
+                  </div>
+                  <div class="mt-3 border-t border-rose-500/20 pt-3 text-sm grid grid-cols-2 gap-4">
+                      <p><span class="text-gray-400">JIRA Status:</span> <span class="font-semibold text-gray-200">{{d.jiraStatus}}</span></p>
+                      <p><span class="text-gray-400">Observed Status:</span> <span class="font-semibold text-gray-200">{{d.observedStatus}}</span></p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if(selectedDoc(); as doc) {
+          <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700 animate-fade-in">
+            <h3 class="text-lg font-semibold text-white mb-3">
+              Details for <span class="text-cyan-400">{{ doc.sourceDoc.filename }}</span>
+            </h3>
+            @if(doc.sourceDoc.type === 'jira_csv') {
+              <div class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                @for(ticket of tickets(); track ticket.key) {
+                  <div (click)="viewTicketDetails(ticket)" class="bg-gray-900/60 p-4 rounded-lg border border-gray-700 hover:border-cyan-500 cursor-pointer transition-colors">
+                      <div class="flex justify-between items-start mb-2">
+                          <div>
+                              <span class="font-mono text-lg text-cyan-400">{{ ticket.key }}</span>
+                              <p class="text-gray-300">{{ ticket.title }}</p>
+                          </div>
+                          <span class="text-sm font-semibold px-2.5 py-1 rounded-full bg-blue-900/50 text-blue-300 whitespace-nowrap">
+                              {{ ticket.jiraStatus }}
+                          </span>
+                      </div>
+                      @if(ticket.lastObservedStatus) {
+                          <div class="mt-3 border-t border-gray-700 pt-3">
+                              <div class="text-sm text-gray-400">Observed Status:</div>
+                              <div class="flex items-center justify-between">
+                                  <span class="text-md font-semibold text-purple-400">{{ ticket.lastObservedStatus }}</span>
+                                  <span class="text-xs text-gray-500" [title]="ticket.lastObservedAt?.toISOString()">
+                                    {{ ticket.lastObservedAt | date:'short' }}
+                                  </span>
+                              </div>
+                          </div>
+                      }
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="space-y-3 max-h-80 overflow-y-auto pr-2">
+                @for (chunk of doc.chunks; track chunk.id) {
+                  <div class="bg-gray-900/60 p-4 rounded-lg border border-gray-700">
+                    <div class="flex justify-between items-center mb-2">
+                      <span class="font-mono text-sm text-cyan-400">{{ chunk.pageOrRowRange }}</span>
+                      <span class="text-xs text-gray-500">Tokens: {{chunk.tokensEstimate}}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 font-light leading-relaxed break-all">
+                      {{ chunk.text }}
+                    </p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    } @else {
+      <!-- Ticket Detail View -->
+      @if(selectedTicket(); as ticket) {
+        <div class="animate-fade-in">
+          <header class="mb-6 flex justify-between items-center">
+            <div>
+              <h2 class="text-2xl font-bold text-white">Ticket Detail: <span class="font-mono text-cyan-400">{{ticket.key}}</span></h2>
+              <p class="text-gray-400">{{ticket.title}}</p>
+            </div>
+            <button (click)="clearSelectedTicket()" class="text-sm bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" /></svg>
+              <span>Back to Dashboard</span>
+            </button>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <h3 class="text-sm font-semibold text-gray-400 mb-2">JIRA Details</h3>
+              <p><span class="text-gray-500">Status:</span> <span class="font-semibold">{{ticket.jiraStatus}}</span></p>
+              <p><span class="text-gray-500">Fix Version:</span> <span class="font-semibold">{{ticket.jiraFixVersion || 'N/A'}}</span></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <h3 class="text-sm font-semibold text-gray-400 mb-2">Observed Intelligence</h3>
+              <p><span class="text-gray-500">Status:</span> <span class="font-semibold text-purple-400">{{ticket.lastObservedStatus || 'N/A'}}</span></p>
+              <p><span class="text-gray-500">Confidence:</span> <span class="font-semibold">{{ticket.lastObservedConfidence ? (ticket.lastObservedConfidence | number:'1.2-2') : 'N/A'}}</span></p>
+              <p><span class="text-gray-500">Last Seen:</span> <span class="font-semibold">{{ticket.lastObservedAt | date:'short' }}</span></p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <h3 class="text-sm font-semibold text-gray-400 mb-2">Discrepancies</h3>
+              @if(relatedDiscrepancies().length > 0) {
+                @for(d of relatedDiscrepancies(); track d.id) {
+                  <div class="flex items-center space-x-2">
+                    <span class="text-sm font-semibold px-2 py-0.5 rounded-full"
+                      [class.bg-red-900/50]="d.severity === 'HIGH'" [class.text-red-400]="d.severity === 'HIGH'"
+                      [class.bg-yellow-900/50]="d.severity === 'MEDIUM'" [class.text-yellow-400]="d.severity === 'MEDIUM'">
+                      {{ d.severity }}
+                    </span>
+                    <span class="text-sm text-gray-300">{{d.reason}}</span>
+                  </div>
+                }
+              } @else {
+                <p class="text-sm text-green-500">No discrepancies found.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Scoring Block -->
+          <div class="bg-gray-800 p-4 rounded-lg border border-gray-700 mb-6">
+            <h3 class="text-sm font-semibold text-gray-400 mb-3">Scoring Details</h3>
+            @if(ticket.lastObservedConfidence) {
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <p class="text-gray-500">Winning Score:</p>
+                  <p class="font-semibold text-xl text-purple-400">{{ ticket.lastObservedConfidence | number:'1.2-2' }}</p>
+                  <p class="text-xs text-gray-500">From event at: {{ ticket.lastObservedAt | date:'short' }}</p>
+                </div>
+                <div class="col-span-2">
+                  <p class="text-gray-500 mb-2">Top 3 Evidence Events:</p>
+                  <div class="space-y-2">
+                    @for(evidence of getEventsByIds(ticket.lastEvidenceEventIds || []); track evidence.event.id) {
+                      <div class="bg-gray-700/50 p-2 rounded-md flex justify-between items-center text-sm">
+                        <div class="truncate pr-2">
+                          <span class="font-mono text-cyan-400 text-xs">{{ evidence.event.eventType }}</span>
+                          <p class="text-gray-300 truncate" [title]="evidence.event.rawQuote">"{{ evidence.event.rawQuote }}"</p>
+                        </div>
+                        <div class="text-purple-400 font-semibold pl-3">
+                          {{ evidence.score | number:'1.2-2' }}
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <p class="text-gray-500">No scoring information available for this ticket.</p>
+            }
+          </div>
+
+          <!-- Events Timeline -->
+          <div class="bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-700">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-semibold text-white">Events Timeline</h3>
+              <div class="flex items-center space-x-4">
+                <select (change)="onEventTypeFilterChange($event)" class="bg-gray-700 border-gray-600 rounded-lg p-2 text-sm text-white focus:ring-cyan-500 focus:border-cyan-500">
+                  <option value="all">All Event Types</option>
+                  @for(type of objectKeys(EventTypeEnum); track type) {
+                    <option [value]="EventTypeEnum[type]">{{ EventTypeEnum[type] }}</option>
+                  }
+                </select>
+                <select (change)="onEnvironmentFilterChange($event)" class="bg-gray-700 border-gray-600 rounded-lg p-2 text-sm text-white focus:ring-cyan-500 focus:border-cyan-500">
+                  <option value="all">All Environments</option>
+                  @for(env of objectKeys(EnvironmentEnum); track env) {
+                    <option [value]="EnvironmentEnum[env]">{{ EnvironmentEnum[env] }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-3">
+              @for(event of filteredRelatedEvents(); track event.id) {
+                <div class="bg-gray-900/50 p-4 rounded-lg border-l-4 border-cyan-500">
+                   <div class="flex justify-between items-start">
+                      <div>
+                        <div class="flex items-center space-x-3 mb-2">
+                          <span class="font-semibold text-teal-400 text-sm px-2 py-1 bg-teal-900/50 rounded">{{event.eventType}}</span>
+                          @if(event.actor) {<span class="text-sm text-gray-400">by <span class="font-medium text-gray-300">{{event.actor}}</span></span>}
+                          @if(event.environment) {<span class="font-semibold text-amber-400 text-sm px-2 py-1 bg-amber-900/50 rounded">{{event.environment}}</span>}
+                        </div>
+                        <p class="text-gray-300">{{event.summary}}</p>
+                        <blockquote class="mt-2 pl-3 border-l-2 border-gray-600 text-gray-400 italic text-sm">"{{event.rawQuote}}"</blockquote>
+                      </div>
+                      <div class="text-right flex-shrink-0 ml-4">
+                        <p class="text-sm text-gray-400" [title]="event.timestamp.toISOString()">{{event.timestamp | date:'short'}}</p>
+                        <p class="text-xs font-mono text-gray-500 mt-1" [title]="getDocFilename(event.sourceDocId)">{{event.sourceDocId.slice(0,12)}}...</p>
+                        <p class="text-xs font-mono text-gray-500 mt-1">chunk: {{event.chunkId.slice(0,12)}}...</p>
+                      </div>
+                   </div>
+                </div>
+              }
+              @if(filteredRelatedEvents().length === 0) {
+                <div class="text-center py-10 text-gray-500">No events match the current filters.</div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Chat Widget -->
+  <div class="fixed bottom-6 right-6 z-50">
+      <button (click)="isChatOpen.set(!isChatOpen())" class="bg-cyan-600 hover:bg-cyan-500 text-white rounded-full p-4 shadow-lg transition-transform hover:scale-110">
+        @if (!isChatOpen()) {
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+        } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        }
+      </button>
+  </div>
+
+  @if (isChatOpen()) {
+    <div class="fixed top-0 right-0 h-full w-[450px] bg-gray-800/95 backdrop-blur-sm border-l border-gray-700 shadow-2xl flex flex-col animate-slide-in-right z-40">
+      <header class="p-4 border-b border-gray-700">
+        <h3 class="text-lg font-semibold text-white">Chat Assistant</h3>
+      </header>
+      <div class="flex-grow p-4 overflow-y-auto space-y-4">
+          @for (message of chatHistory(); track $index) {
+            @if(message.sender === 'user') {
+              <div class="flex justify-end">
+                <div class="bg-cyan-600 text-white p-3 rounded-lg max-w-sm">
+                  {{ message.content.text }}
+                </div>
+              </div>
+            } @else {
+              <div class="flex justify-start">
+                <div class="bg-gray-700 p-4 rounded-lg max-w-sm w-full space-y-3">
+                  <p class="text-gray-200 leading-relaxed whitespace-pre-wrap">{{ message.content.answer }}</p>
+                  @if (message.content.jiraStatus) {
+                    <div class="text-sm border-t border-gray-600 pt-3">
+                      <div class="flex justify-between items-center">
+                        <span class="text-gray-400">JIRA Status:</span>
+                        <span class="font-semibold text-blue-400">{{ message.content.jiraStatus }}</span>
+                      </div>
+                       <div class="flex justify-between items-center mt-1">
+                        <span class="text-gray-400">Observed Status:</span>
+                        <span class="font-semibold text-purple-400">{{ message.content.observedStatus }}</span>
+                      </div>
+                    </div>
+                  }
+                  @if (message.content.discrepancy) {
+                    <div class="border-t border-gray-600 pt-3 text-sm p-3 rounded-lg bg-rose-900/30 border border-rose-500/50">
+                       <p class="font-semibold text-rose-400 mb-1">Discrepancy Found ({{message.content.discrepancy.severity}})</p>
+                       <p class="text-rose-200">{{ message.content.discrepancy.reason }}</p>
+                    </div>
+                  }
+                  @if (message.content.evidence?.length > 0) {
+                     <details class="text-sm border-t border-gray-600 pt-3">
+                        <summary class="cursor-pointer text-gray-400 hover:text-white">Show Evidence ({{ message.content.evidence.length }})</summary>
+                        <div class="space-y-3 mt-2 pl-2">
+                           @for(ev of message.content.evidence; track ev.eventId) {
+                             <div class="border-l-2 border-gray-600 pl-3">
+                               <blockquote class="text-gray-300 italic">"{{ev.quote}}"</blockquote>
+                               <cite class="text-xs text-cyan-400/80 not-italic block mt-1">{{ getDocFilename(ev.sourceDocId) }} | {{ ev.timestamp | date:'short' }}</cite>
+                             </div>
+                           }
+                        </div>
+                     </details>
+                  }
+                </div>
+              </div>
+            }
+          }
+          @if(isChatProcessing()) {
+             <div class="flex justify-start">
+                <div class="bg-gray-700 p-4 rounded-lg">
+                  <div class="flex items-center space-x-2">
+                    <div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
+                    <div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse delay-150"></div>
+                    <div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse delay-300"></div>
+                  </div>
+                </div>
+              </div>
+          }
+      </div>
+      <div class="p-4 border-t border-gray-700">
+        <form (submit)="handleChatSubmit()" class="flex items-center space-x-2">
+          <input [(ngModel)]="chatInput" name="chatInput" type="text" placeholder="Ask about tickets, decisions..." class="w-full bg-gray-700 border-gray-600 rounded-lg p-3 text-white focus:ring-cyan-500 focus:border-cyan-500" [disabled]="isChatProcessing()">
+          <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg p-3 disabled:bg-gray-600 disabled:cursor-not-allowed" [disabled]="isChatProcessing() || !chatInput()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Weekly Agenda Modal -->
+  @if(isAgendaModalOpen() && weeklyAgenda(); as agenda) {
+    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fade-in" (click)="isAgendaModalOpen.set(false)">
+      <div class="bg-gray-800 rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-gray-700" (click)="$event.stopPropagation()">
+        <header class="p-4 flex justify-between items-center border-b border-gray-700">
+          <h2 class="text-xl font-bold text-white">Weekly Agenda Summary</h2>
+          <button (click)="isAgendaModalOpen.set(false)" class="text-gray-400 hover:text-white">&times;</button>
+        </header>
+        <div class="p-6 overflow-y-auto space-y-6">
+          <!-- Deploys -->
+          <section>
+            <h3 class="text-lg font-semibold text-cyan-400 mb-3">Deploys (Last 7 Days)</h3>
+            @for(env of objectKeys(agenda.deploys); track env) {
+              <div class="mb-2">
+                  <h4 class="font-bold text-gray-300">{{env}}</h4>
+                  <ul class="list-disc pl-5 space-y-1 text-sm">
+                    @for(deploy of agenda.deploys[env]; track $index) {
+                      <li>
+                        <span class="font-mono text-cyan-500">{{deploy.ticketKey}}:</span> {{deploy.summary}}
+                        <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{deploy.evidence.quote}}"</blockquote></details>
+                      </li>
+                    }
+                  </ul>
+              </div>
+            }
+            @if(objectKeys(agenda.deploys).length === 0) { <p class="text-gray-500 text-sm">No deployment events found.</p> }
+          </section>
+
+          <!-- Top Discrepancies -->
+          <section>
+            <h3 class="text-lg font-semibold text-rose-400 mb-3">Top Discrepancies (High Severity)</h3>
+            <ul class="list-disc pl-5 space-y-2 text-sm">
+                @for(d of agenda.topDiscrepancies; track d.ticketKey) {
+                  <li>
+                    <span class="font-mono text-cyan-500">{{d.ticketKey}}:</span> {{d.reason}}
+                    <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{d.evidence.quote}}"</blockquote></details>
+                  </li>
+                }
+                @if(agenda.topDiscrepancies.length === 0) { <p class="text-gray-500 text-sm">No high severity discrepancies found.</p> }
+            </ul>
+          </section>
+
+          <!-- Frequent Tickets -->
+          <section>
+            <h3 class="text-lg font-semibold text-purple-400 mb-3">Frequently Referenced Tickets</h3>
+            <ul class="list-disc pl-5 space-y-2 text-sm">
+                @for(t of agenda.frequentTickets; track t.ticketKey) {
+                  <li>
+                    <span class="font-mono text-cyan-500">{{t.ticketKey}}:</span> {{t.title}} ({{t.eventCount}} events)
+                    <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Latest Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{t.evidence.quote}}"</blockquote></details>
+                  </li>
+                }
+                @if(agenda.frequentTickets.length === 0) { <p class="text-gray-500 text-sm">No ticket events found.</p> }
+            </ul>
+          </section>
+
+           <!-- Decisions -->
+          <section>
+            <h3 class="text-lg font-semibold text-teal-400 mb-3">Key Decisions</h3>
+            <ul class="list-disc pl-5 space-y-2 text-sm">
+                @for(d of agenda.decisions; track $index) {
+                  <li>
+                    {{d.summary}} (by {{d.actor}})
+                    <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{d.evidence.quote}}"</blockquote></details>
+                  </li>
+                }
+                @if(agenda.decisions.length === 0) { <p class="text-gray-500 text-sm">No decision events found.</p> }
+            </ul>
+          </section>
+
+          <!-- Risks/Blocks -->
+          <section>
+            <h3 class="text-lg font-semibold text-amber-400 mb-3">Risks & Blocks</h3>
+            <ul class="list-disc pl-5 space-y-2 text-sm">
+                @for(r of agenda.risksAndBlocks; track r.ticketKey) {
+                  <li>
+                    <span class="font-mono text-cyan-500">{{r.ticketKey}}:</span> Failed QA or Blocked
+                    <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{r.evidence.quote}}"</blockquote></details>
+                  </li>
+                }
+                @if(agenda.risksAndBlocks.length === 0) { <p class="text-gray-500 text-sm">No new risks or blocks identified.</p> }
+            </ul>
+          </section>
+
+          <!-- Actions for Carlos -->
+          <section>
+            <h3 class="text-lg font-semibold text-blue-400 mb-3">Actions for Carlos</h3>
+            <ul class="list-disc pl-5 space-y-2 text-sm">
+                @for(a of agenda.actionsForCarlos; track $index) {
+                  <li>
+                    @if(a.type === 'ASSIGNMENT') {
+                      <span class="font-bold">Assignment:</span> {{a.summary}}
+                    } @else {
+                      <span class="font-bold">Follow-up:</span> Discrepancy on <span class="font-mono text-cyan-500">{{a.ticketKey}}</span> - {{a.reason}}
+                    }
+                    <details class="text-xs text-gray-400 mt-1 pl-2"><summary class="cursor-pointer">Evidence</summary><blockquote class="italic border-l-2 border-gray-600 pl-2 mt-1">"{{a.evidence.quote}}"</blockquote></details>
+                  </li>
+                }
+                @if(agenda.actionsForCarlos.length === 0) { <p class="text-gray-500 text-sm">No specific actions found for Carlos.</p> }
+            </ul>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  }
+</main>
+<style>
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-in-right {
+    animation: slideInRight 0.3s ease-out;
+}
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+</style>
